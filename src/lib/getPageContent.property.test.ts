@@ -86,20 +86,38 @@ const textArb = fc
   .map((text): TreeNode => ({ kind: "text", text }))
 
 // article（件数で結果が変わる）と a（中身で残るかが変わる）は単独で重みを付け、
-// 64 件のうちに article 1 件・2 件以上や、残る a・消える a が十分に出るようにする
+// 64 件のうちに article 1 件・2 件以上や、残る a・消える a が十分に出るようにする。
+// 除去対象のタグも、15 種のどれを外しても毎回失敗するよう多めに出す
 const tagArb = fc.oneof(
   { arbitrary: fc.constantFrom(...KEPT_TAGS), weight: 3 },
   { arbitrary: fc.constant("article"), weight: 2 },
   { arbitrary: fc.constant("a"), weight: 2 },
-  { arbitrary: fc.constantFrom(...REMOVED_TAGS), weight: 2 }
+  { arbitrary: fc.constantFrom(...REMOVED_TAGS), weight: 4 }
 )
+
+// 空白だけの a（textContent は空でないが trim すると空）。ランダムな木だけだと
+// 64 件のうちにほとんど出ず、trim の有無を見分けられないため、別に作る
+const blankAnchorArb = fc
+  .string({
+    unit: fc.constantFrom(" ", "\t", "\n", "\u00a0"),
+    minLength: 1,
+    maxLength: 3
+  })
+  .map(
+    (text): TreeNode => ({
+      kind: "element",
+      tag: "a",
+      children: [{ kind: "text", text }]
+    })
+  )
 
 const { node: nodeArb } = fc.letrec<{ node: TreeNode; element: TreeNode }>(
   (tie) => ({
     node: fc.oneof(
       { depthSize: "medium" },
-      { arbitrary: textArb, weight: 1 },
-      { arbitrary: tie("element"), weight: 1 }
+      { arbitrary: textArb, weight: 2 },
+      { arbitrary: blankAnchorArb, weight: 1 },
+      { arbitrary: tie("element"), weight: 3 }
     ),
     element: fc.record({
       kind: fc.constant("element" as const),
@@ -155,24 +173,41 @@ const bodyArb = fc
   )
   .map((nodes) => nodes.map((n) => normalize(n)))
 
+// a はリンク先を持たせる。jsdom は document に入った script を実行するため、
+// script は実行されない type にする
+const FIXED_ATTRIBUTES: Record<string, Record<string, string>> = {
+  a: { href: "/link" },
+  script: { type: "text/plain" }
+}
+
+// article には出現順の番号を振り、結果がどの article かを見分けられるようにする
+function attributesOf(tag: string, counter: { article: number }) {
+  if (tag === "article") return { "data-article": String(counter.article++) }
+  return FIXED_ATTRIBUTES[tag] ?? {}
+}
+
+function createElement(
+  node: TreeNode & { kind: "element" },
+  counter: { article: number }
+) {
+  const el =
+    node.tag === "svg"
+      ? document.createElementNS("http://www.w3.org/2000/svg", "svg")
+      : document.createElement(node.tag)
+  for (const [name, value] of Object.entries(attributesOf(node.tag, counter)))
+    el.setAttribute(name, value)
+  build(node.children, el, counter)
+  return el
+}
+
+// cccc の閾値（認知的 4 / 循環的 7）はテストファイルにも掛かるため、関数を分けている
 function build(nodes: TreeNode[], parent: Node, counter: { article: number }) {
-  for (const node of nodes) {
-    if (node.kind === "text") {
-      parent.appendChild(document.createTextNode(node.text))
-      continue
-    }
-    const el =
-      node.tag === "svg"
-        ? document.createElementNS("http://www.w3.org/2000/svg", "svg")
-        : document.createElement(node.tag)
-    if (node.tag === "article")
-      el.setAttribute("data-article", String(counter.article++))
-    if (node.tag === "a") el.setAttribute("href", "/link")
-    // jsdom は document に入った script を実行するため、実行されない type にする
-    if (node.tag === "script") el.setAttribute("type", "text/plain")
-    build(node.children, el, counter)
-    parent.appendChild(el)
-  }
+  for (const node of nodes)
+    parent.appendChild(
+      node.kind === "text"
+        ? document.createTextNode(node.text)
+        : createElement(node, counter)
+    )
 }
 
 // 掃除の後に残るはずのものを、生成した木から求めるモデル
@@ -198,28 +233,47 @@ type Expected = {
   texts: { region: number | null; text: string }[] // 残る空白以外のテキスト
 }
 
+// 木をたどる途中の状態。removed は祖先が取り除かれるか、region はいちばん外側の article
+type Walk = {
+  expected: Expected
+  counter: { article: number }
+  removed: boolean
+  region: number | null
+}
+
+function visitText(node: TreeNode & { kind: "text" }, walk: Walk) {
+  if (!walk.removed && node.text.trim() !== "")
+    walk.expected.texts.push({ region: walk.region, text: node.text })
+}
+
+// article に出現順の番号を振り（build と同じ順）、中身の region を返す
+function visitArticle(walk: Walk, gone: boolean) {
+  const id = walk.counter.article++
+  if (!gone) walk.expected.articles.push(id)
+  return walk.region ?? id
+}
+
+function visitElement(node: TreeNode & { kind: "element" }, walk: Walk) {
+  const gone = walk.removed || isRemoved(node)
+  const region = node.tag === "article" ? visitArticle(walk, gone) : walk.region
+  if (node.tag === "a" && !gone)
+    walk.expected.anchors.push({ region: walk.region })
+  visitAll(node.children, { ...walk, removed: gone, region })
+}
+
+function visitAll(nodes: TreeNode[], walk: Walk) {
+  for (const node of nodes)
+    node.kind === "text" ? visitText(node, walk) : visitElement(node, walk)
+}
+
 function expectedOf(nodes: TreeNode[]): Expected {
   const expected: Expected = { articles: [], anchors: [], texts: [] }
-  const counter = { article: 0 }
-  const walk = (nodes: TreeNode[], removed: boolean, region: number | null) => {
-    for (const node of nodes) {
-      if (node.kind === "text") {
-        if (!removed && node.text.trim() !== "")
-          expected.texts.push({ region, text: node.text })
-        continue
-      }
-      const gone = removed || isRemoved(node)
-      let inner = region
-      if (node.tag === "article") {
-        const id = counter.article++
-        if (!gone) expected.articles.push(id)
-        inner = region ?? id
-      }
-      if (node.tag === "a" && !gone) expected.anchors.push({ region })
-      walk(node.children, gone, inner)
-    }
-  }
-  walk(nodes, false, null)
+  visitAll(nodes, {
+    expected,
+    counter: { article: 0 },
+    removed: false,
+    region: null
+  })
   return expected
 }
 
