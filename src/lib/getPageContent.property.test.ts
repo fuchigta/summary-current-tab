@@ -147,10 +147,10 @@ function withoutArticles(node: TreeNode): TreeNode {
   }
 }
 
-// body の子は 1 件以上にする。子が 1 件も無い body は *:empty に一致して body ごと
-// 取り除かれ、getPageContent が doc.body.outerHTML で TypeError になる（既存の挙動で、
-// このテストの対象外）
-const anyBodyArb = fc.array(nodeArb, { minLength: 1, maxLength: 5 })
+// 子が 1 件も無い body も含める。以前は *:empty が body 自身にも一致して body ごと
+// 取り除かれ、getPageContent が doc.body.outerHTML で TypeError になるバグがあったため
+// minLength: 1 で避けていたが、セレクタを *:not(body):empty に直したので避けない
+const anyBodyArb = fc.array(nodeArb, { maxLength: 5 })
 
 // 残る article がちょうど 1 件の body。anyBodyArb だけだと 64 件中 1 割ほどしか出ない
 const oneArticleBodyArb = fc

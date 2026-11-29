@@ -10,9 +10,11 @@ import { LLMProvider } from "~options"
 function getPageContent() {
   const doc = document.cloneNode(true) as Document
 
+  // body は :empty から外す。子ノードが無い body まで取り除くと doc.body が null になり、
+  // 下の element.outerHTML が TypeError になる
   doc
     .querySelectorAll(
-      "style, script, link, meta, iframe, svg, noscript, form, button, input, select, *:empty, aside, nav, header, footer"
+      "style, script, link, meta, iframe, svg, noscript, form, button, input, select, *:not(body):empty, aside, nav, header, footer"
     )
     .forEach((el) => el.remove())
 
