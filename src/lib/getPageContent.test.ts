@@ -76,6 +76,18 @@ describe("getPageContent", () => {
     expect(pageContent.content).toBe("<body><p>本文</p></body>")
   })
 
+  it("子ノードが無い body でも例外を投げず、空の body を返す", async () => {
+    document.title = "空のページ"
+    document.body.replaceChildren()
+
+    await expect(summarizeCurrentTab()).resolves.toBe("# 要約")
+
+    expect(pageContent).toEqual({
+      title: "空のページ",
+      content: "<body></body>"
+    })
+  })
+
   it("中身が空の要素を取り除く", async () => {
     document.body.innerHTML = "<div></div><p>本文</p><span></span>"
 
