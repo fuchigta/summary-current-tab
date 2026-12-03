@@ -35,7 +35,7 @@ jobs:
     name: jscpd
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: jscpd
         run: npx --yes jscpd@5.4.3 --no-tips --no-colors .
