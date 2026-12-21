@@ -8,6 +8,9 @@
 # 2026-11-20 再計測: 実測値は導入時と変わらず認知的複雑度 max 2 / 循環的複雑度 max 5
 # （7ファイル・17関数、最大は src/lib/summarize.ts の summarizeTextByLLM）。
 # 実測最大値 +2 として、閾値を 15 / 10 から 4 / 7 に引き下げました。
+#
+# 閾値の下げ忘れは scripts/check-complexity-ratchet.mjs が検出する（check.yml の complexity ジョブ）。
+# 関数単位の実測最大値 +2 より閾値が大きいと失敗するので、改善したら閾値も下げる。
 max-cognitive = 4
 max-cyclomatic = 7
 

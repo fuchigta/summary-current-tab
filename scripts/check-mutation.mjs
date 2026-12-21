@@ -6,6 +6,7 @@
 //   すべてレポートに 1 件以上のミュータント付きで現れることも確かめる。
 // - Ignored（// Stryker disable で除外した等価ミュータント）は見逃しにも分母にも数えない。
 // - 上限は実測値。テストを足して見逃しが減ったら MAX_UNDETECTED も下げる。
+//   見逃しが上限を下回ったら下げ忘れとして失敗させる（上限 = 実測を保つ）。
 import { readFileSync } from "node:fs"
 
 import config from "../stryker.config.mjs"
@@ -70,5 +71,11 @@ if (undetected > MAX_UNDETECTED) {
   fail(
     `Undetected mutants increased: ${undetected} > ${MAX_UNDETECTED}. ` +
       "Add tests that kill the new survivors."
+  )
+}
+if (undetected < MAX_UNDETECTED) {
+  fail(
+    `Undetected mutants decreased: ${undetected} < ${MAX_UNDETECTED}. ` +
+      `Lower MAX_UNDETECTED to ${undetected} in scripts/check-mutation.mjs.`
   )
 }
