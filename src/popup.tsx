@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import "~style.css"
 
 import { marked } from "marked"
+
 import { summarizeCurrentTab } from "~lib/summarize"
 
 marked.use({
@@ -15,8 +16,8 @@ function IndexPopup() {
   useEffect(() => {
     summarizeCurrentTab()
       .then((res) => {
-        window.navigator.clipboard.writeText(res);
-        setSummary(marked(res, { async: false }));
+        window.navigator.clipboard.writeText(res)
+        setSummary(marked(res, { async: false }))
       })
       .catch(() => {
         chrome.runtime.openOptionsPage()

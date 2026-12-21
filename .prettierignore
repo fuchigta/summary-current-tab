@@ -1,0 +1,2 @@
+# pnpm が install 時に生成・書き換えるため整形対象外にする
+pnpm-lock.yaml
