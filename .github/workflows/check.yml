@@ -1,5 +1,12 @@
 name: Check
 
+# - complexity: cccc の閾値超過（cccc.toml）に加え、scripts/check-complexity-ratchet.mjs が
+#   閾値の下げ忘れ（閾値 > 関数単位の実測最大値 +2）を落とす
+# - test: 書式（`prettier --check .`、対象外は .prettierignore と .gitignore）・型チェック・
+#   テスト・ビルド。書式を別ジョブにしないのは、同じ形のセットアップ手順が並ぶと jscpd の
+#   対象（このリポジトリはワークフローも測る）に重複として入るのを避けるため
+# - 検出の確認（2026-12-21）: 書式崩れの行を足すと prettier が終了コード 1、閾値を上げると
+#   ラチェットが終了コード 1 で落ち、戻すと通る
 on:
   push:
     branches:
@@ -15,6 +22,12 @@ jobs:
         with:
           version: v1.8.6
           path: .
+          output-file: cccc.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check complexity ratchet
+        run: node scripts/check-complexity-ratchet.mjs cccc.json
 
   test:
     runs-on: ubuntu-latest
@@ -29,6 +42,7 @@ jobs:
           node-version: lts/*
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --check .
       - run: pnpm exec tsc --noEmit
       - run: pnpm test
       - run: pnpm build
