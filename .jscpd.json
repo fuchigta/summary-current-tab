@@ -1,5 +1,5 @@
 {
   "threshold": 0.5,
   "reporters": ["console"],
-  "ignore": ["pnpm-lock.yaml", "src/**/*.test.ts"]
+  "ignore": ["pnpm-lock.yaml", "src/**/*.test.ts", ".github/workflows/**"]
 }
