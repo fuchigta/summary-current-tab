@@ -4,6 +4,7 @@
   "version": "0.0.1",
   "description": "Summarize the current tab in LLM.",
   "author": "fuchigta",
+  "packageManager": "pnpm@12.27.0",
   "scripts": {
     "dev": "plasmo dev",
     "build": "plasmo build",
