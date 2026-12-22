@@ -1,0 +1,10 @@
+# ビルドスクリプトの実行を承認する依存。未承認があると pnpm 12 の install は ERR_PNPM_IGNORED_BUILDS で落ちる。
+# 空のストアの install で挙がった 9 件（版違いを含む。名前では 6 種）をすべて承認している。
+# どれも pnpm 9 の CI で既定で実行されていたもの（2026-12-22 に pnpm 9.15.9 で確認）
+allowBuilds:
+  "@parcel/watcher": true
+  "@swc/core": true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true
+  sharp: true

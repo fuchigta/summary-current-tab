@@ -9,11 +9,12 @@ Plasmo の Chrome 拡張です。閾値・上限・除外の現状値と根拠�
 - 終える前に `pnpm test` で全件を 1 回回す。
 - テストは src/ の `*.test.ts`（fast-check の性質テストは `*.property.test.ts`）。既定の環境は node で、DOM を使うファイルは先頭の `// @vitest-environment jsdom` で jsdom にする。happy-dom にしない。happy-dom 21 の `:empty` はテキストを含む要素にも一致し、本番の掃除セレクタ（src/lib/summarize.ts）のテストがブラウザと食い違う。
 
-## pnpm の版（ボードのアイテム28で判断待ち）
+## pnpm の版と依存ビルドの承認
 
-- package.json に `packageManager` が無く、pnpm-workspace.yaml（`allowBuilds`）も無い。ワークフローの版は check.yml・release.yml が 9、mutation.yml が 9.15.9、audit.yml が 12.25.1。
-- 手元の pnpm 12 で `pnpm install` すると、未承認の依存ビルドで ERR_PNPM_IGNORED_BUILDS になって止まる。CI と同じ版で入れるなら `CI=true npx -y pnpm@9 install --frozen-lockfile`。入った後の `pnpm exec` / `pnpm test` は pnpm 12 でも動く。
-- audit.yml の install だけ `--config.strict-dep-builds=false` で緩めてある（暫定）。版の一元化・ビルド承認・この緩和の解除は判断待ちなので、勝手に変えない。
+- 版は package.json の `packageManager` が正で、ワークフローは version を書かずにこれを読む（両方に違う版を書くと pnpm/action-setup が落ちる）。`pnpm audit engines` は pnpm 12.24.0 で入ったので 12.24.0 以降に保つ。
+- 手元の install は `pnpm install --frozen-lockfile`。pnpm 12 なら、版が違っても `packageManager` の版に自動で切り替わる。
+- ビルドスクリプトの承認は pnpm-workspace.yaml の `allowBuilds`（範囲と根拠は同ファイルのコメント）。依存の更新で未承認のビルドが増えると install が ERR_PNPM_IGNORED_BUILDS で落ちる。承認するかはユーザーが決めるので、勝手に足したり `--config.strict-dep-builds=false` で緩めたりしない。
+- `pnpm add` や pnpm の更新後は `git status` を見る。公開直後の版を入れると pnpm が minimumReleaseAge の除外を pnpm-workspace.yaml に黙って書き足すことがある。
 
 ## CI の分担
 

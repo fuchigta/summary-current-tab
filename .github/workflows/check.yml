@@ -3,8 +3,8 @@ name: Check
 # - complexity: cccc の閾値超過（cccc.toml）に加え、scripts/check-complexity-ratchet.mjs が
 #   閾値の下げ忘れ（閾値 > 関数単位の実測最大値 +2）を落とす
 # - test: 書式（`prettier --check .`、対象外は .prettierignore と .gitignore）・型チェック・
-#   テスト・ビルド。書式を別ジョブにしないのは、同じ形のセットアップ手順が並ぶと jscpd の
-#   対象（このリポジトリはワークフローも測る）に重複として入るのを避けるため
+#   テスト・ビルド。書式を別ジョブにしないのは、セットアップ手順の重複を避けるため
+#   （jscpd はワークフローを対象外にした。理由は .jscpd.json と jscpd.yml のコメント）
 # - 検出の確認（2026-12-21）: 書式崩れの行を足すと prettier が終了コード 1、閾値を上げると
 #   ラチェットが終了コード 1 で落ち、戻すと通る
 on:
@@ -34,8 +34,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
-        with:
-          version: 9
       - name: Use Node.js LTS
         uses: actions/setup-node@v7
         with:
