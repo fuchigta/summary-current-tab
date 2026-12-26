@@ -4,9 +4,15 @@ on:
     branches:
       - master
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    # softprops/action-gh-release がタグと GitHub Release を作るため、このジョブだけ write にする
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - name: Cache pnpm modules
