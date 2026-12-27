@@ -8,3 +8,27 @@ allowBuilds:
   lmdb: true
   msgpackr-extract: true
   sharp: true
+# Dependabot アラートのうち、親の宣言範囲の更新では消えない推移的依存を安全版へ上げる（2026-12-27）。
+# どれもビルド・開発時だけの依存で、成果物には入らない。plasmo と @plasmohq/* の完全固定や親の宣言範囲を
+# 外れる組み合わせなので、親が安全版を取り込んだら外す。特に注意するもの:
+# - css-what 8・minimatch 11・sharp 0.35: 親が想定していない版。test と build が通ることだけを確かめている
+# - vue・svelte: このリポジトリのビルドでは読み込まれないので、build が通っても動作の確認にはならない
+# - parcel-transformer-manifest 0.21.1: content-security-policy-parser を 0.6 に上げるため。manifest に独自の
+#   CSP を書くと dev 時に指定が落ちるおそれがある（今は未指定）
+# domutils・svelte 5・@parcel/reporter-dev-server は上げない。domutils 4 は css-select 4 が壊れ、
+# reporter-dev-server 2.16.4 は Parcel 2.9.3 と非互換で `plasmo dev` が待ち受けなくなる
+overrides:
+  "fflate@0.8": ^0.8.3
+  "browserslist@4": ^4.28.7
+  "semver@7": ^7.8.6
+  "msgpackr@1": ^1.10.1
+  "vue@3": 3.5.48
+  "@vue/server-renderer@3": 3.5.48
+  "typed-rest-client>qs": ^6.16.1
+  "@plasmohq/parcel-resolver-post": 0.4.6
+  "@plasmohq/parcel-transformer-manifest": 0.21.1
+  "svelte@4": ^4.2.19
+  "sharp": ^0.35.5
+  "css-what@6": ^8.1.0
+  "@stryker-mutator/core>minimatch": ^11.0.8
+  "external-editor>tmp": ^0.2.6
